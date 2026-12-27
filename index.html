@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoopDrop · X 动图下载器</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142344;font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:linear-gradient(#98d4ff,#cef0ff 68%,#fffce1);min-height:100svh;position:relative;display:flex;flex-direction:column}
+canvas{image-rendering:pixelated}#sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+header,main,form,.brand,button,.field,.row{display:flex;align-items:center}
+header{justify-content:space-between;padding:26px 5%}.brand{font:bold 26px/1 monospace;letter-spacing:-1.5px;gap:10px}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+button,input{color:inherit;font:inherit}button{background:none;border:0;cursor:pointer;justify-content:center;gap:7px;font-weight:650;padding:0}
+button:disabled{opacity:.6;cursor:wait}button:hover{filter:brightness(.94)}button:active{transform:translateY(2px)}
+.box,dialog{background:white;border:3px solid #142344;border-radius:16px;box-shadow:0 5px #142344}
+#help{padding:9px 15px;border-radius:10px;font-size:14px;box-shadow:0 3px #142344;border-width:2px}
+main{flex:1;justify-content:center;flex-direction:column;padding:18px 18px max(135px,18vh)}
+h1{font-size:clamp(36px,5vw,60px);letter-spacing:-2px;margin:8px 0 10px;line-height:1.22;font-weight:900;text-shadow:0 4px white}
+.sub{color:#354f70;margin:0 0 31px;text-align:center;line-height:1.7}
+form,#result{width:min(100%,730px);padding:14px;gap:14px}
+.field{background:#f2f6fb;border:2px solid #d5dfec;border-radius:9px;flex:1;min-width:0;padding:0 15px;gap:10px;height:60px;color:#55708f}
+.field:focus-within{border-color:#467fff}
+input{min-width:0;width:100%;background:transparent;border:0;color:#142344;outline:0}input::placeholder{color:#8493aa}
+#paste{font-size:14px;white-space:nowrap;color:#245dcc}
+.primary{height:58px;padding:0 25px;background:#356ff6;border:2px solid #142344;border-radius:9px;color:white;box-shadow:0 3px #142344;font-size:17px;margin-bottom:3px}
+#example{font-size:14px;margin-top:24px;color:#375879;border-bottom:1px dashed;padding-bottom:3px}
+#msg{color:#a02c2c;margin-top:17px;text-align:center;font-weight:600}#msg:empty,[hidden]{display:none!important}
+dialog{max-width:min(90%,490px);padding:24px;line-height:1.7;color:inherit}dialog::backdrop{background:#10204866}h2{margin:0;font-size:21px}
+.row{gap:12px;justify-content:space-between}#result{margin-top:24px}video{display:block;width:100%;max-height:300px;background:#122039;border-radius:8px}
+#list{justify-content:center;margin:12px 0}#list button{padding:6px 12px;border-radius:6px;background:#edf2fa}#list .on{background:#193052;color:white}
+#settings{margin:16px 0;font-size:14px;flex-wrap:wrap}input[type=number]{width:75px;padding:8px;background:#f1f5ff;border-radius:5px;border:1px solid #c6d3eb}
+#result .primary{flex:1;padding:0 6px;height:48px;font-size:15px}#mp4{background:#ffda61;color:#142344}
+small{color:#536781}
+@media(max-width:620px){header{padding:21px 18px}.brand{font-size:21px}#help{padding:7px 10px}.sub{font-size:14px;margin-bottom:22px}form{flex-direction:column;padding:11px;gap:10px}.field,form .primary{width:100%;flex:auto;height:52px}.field{padding:0 10px;gap:6px}input{font-size:15px}#paste svg{display:none}main{padding-bottom:135px}}
+</style>
+<canvas id="sky"></canvas>
+<header><div class="brand"><canvas id="logo" width="18" height="18" style="width:36px"></canvas>LoopDrop</div>
+<button class="box" id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01"/></svg>使用说明</button></header>
+<main>
+<canvas id="cat" width="56" height="29" style="width:196px"></canvas>
+<h1>X 动图下载器</h1>
+<p class="sub">粘贴 X（Twitter）帖子链接，保存为 GIF 或 MP4</p>
+<form class="box"><div class="field">
+<svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+<input aria-label="帖子链接" id="url" placeholder="粘贴 x.com 或 twitter.com 链接" required autocomplete="off">
+<button id="paste" type="button"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1"/><path d="M8 4H5v17h14V4h-3"/></svg>粘贴</button></div>
+<button class="primary" id="go">解析链接<svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></form>
+<button id="example">试试示例链接</button>
+<section id="result" class="box" hidden>
+<div id="list" class="row"></div><video controls playsinline loop preload="metadata"></video>
+<div class="row" id="settings"><label>GIF 起点（秒） <input id="start" type="number" min="0" value="0" step=".1"></label><label>时长（最多 20 秒） <input id="length" type="number" min=".1" max="20" value="10" step=".1"></label></div>
+<div class="row"><button class="primary" id="gif">↓ 下载 GIF</button><button class="primary" id="mp4">↓ 下载 MP4</button></div>
+</section><div id="msg" role="status"></div>
+</main>
+<dialog><div class="row"><h2>使用说明</h2><button id="close" aria-label="关闭">✕</button></div>
+<p>1. 在 X 帖子的分享菜单里点「复制链接」。</p><p>2. 粘贴到输入框，点「解析链接」。如果有多个视频，选择要保存的一个。</p>
+<p>3. 下载完整 MP4，或设置起点和时长，下载最长 20 秒的循环 GIF。源视频上限为 250 MB。</p>
+<small>仅支持公开帖子及 video.twimg.com 的 MP4 直链。解析时会将帖子编号发给 FxTwitter，视频从 X 获取。公开版在浏览器内转换，局域网版在 Mac 上转换，临时文件会自动清理。请仅保存有权使用的内容。</small></dialog>
+<script>
+const $=s=>document.querySelector(s),ink='#142344',gold='#ffce35'
+let ctx
+function rect(x,y,w,h,c=ink){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+ctx=$('#logo').getContext('2d')
+rect(2,0,14,18);rect(0,2,18,14);rect(2,2,14,14,'#3773ff');rect(2,13,14,3,'#2351cc');rect(8,4,2,6,'white')
+for(let i=0;i<4;i++)rect(5+i,8+i,8-i*2,1,'white')
+rect(4,13,10,1,'white')
+ctx=$('#cat').getContext('2d')
+function star(x,y,n){for(let i=-n;i<=n;i++){let a=Math.floor((n-Math.abs(i))**2/n);rect(x-a,y+i,2*a+1,1);if(a)rect(x-a+1,y+i,2*a-1,1,gold)}}
+star(6,14,4);star(46,6,3);star(12,4,2)
+const sprite=[
+'..##............##..',
+'..###..........###..',
+'..####..####..####..',
+'..#pp##########pp#..',
+'..#p############p#..',
+'.##################.',
+'.##################.',
+'####################',
+'####www######www####',
+'####w########w######',
+'####w########w######',
+'####www######www####',
+'##pp############pp##',
+'.#######w##w#######.',
+'..#######ww#######..',
+'....############....',
+'...#yyyyyyyyyyyy#...',
+'...#oooooooooooo#...',
+'...###wwwwwwww###...',
+'..####wwwwwwww####..',
+'..###wwwwwwwwww###..',
+'..###wwwwwwwwww###..',
+'..####wwwwwwww####..',
+'..################..',
+'.######......######.',
+'..####........####..']
+rect(32,24,10,3);rect(40,22,5,4);rect(43,18,4,6);rect(42,17,4,3)
+rect(13,20,8,3);rect(11,22,6,3);rect(12,23,4,1,gold);rect(14,21,6,1,gold)
+sprite.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!='.')rect(x+17,y+2,1,1,{'#':ink,w:'#fffdf2',p:'#ff9994',y:gold,o:'#f09232'}[c])}))
+function landscape(){
+let canvas=$('#sky'),s=innerWidth<620?3:4,W=canvas.width=Math.ceil(canvas.clientWidth/s),H=canvas.height=Math.ceil(canvas.clientHeight/s)
+ctx=canvas.getContext('2d')
+let seed=122,r=()=>((seed=seed*16807%2147483647)/2147483647)
+function cloud(x,y,k){
+for(let j=0;j<2;j++)for(let [a,b,w,h] of [[0,0,48,2],[3,-3,40,4],[8,-6,11,5],[15,-9,18,8],[18,-12,12,4],[21,-14,6,3],[31,-6,7,6],[38,-2,8,3]])rect(x+a*k,y+b*k+2-j*2,w*k,h*k,j?'#fff':'#ddf4ff')
+rect(x-5*k,y+4,10*k,1,'white');rect(x+40*k,y+5,11*k,1,'white')}
+cloud(-14,H*.29,1);cloud(W-36,H*.23,1);cloud(-55,H*.72,2);cloud(W-31,H*.65,1)
+if(W>230){cloud(W*.21,H*.16,.65);cloud(W*.72,H*.4,.65);cloud(W*.63,H-36,.8)}
+for(let i=0;i<23;i++){let x=r()*W,y=r()*(H-45);if(Math.abs(x-W/2)>W*.29){rect(x,y,3,1,'white');rect(x+1,y-1,1,3,'white')}}
+for(let i=0;i<W;i++){
+let a=i/W,t=2*Math.abs(a-.5)
+let y=H-17-17*t-5*Math.cos(i*.057)-3*Math.sin(i*.12)
+rect(i,y,1,55,'#88cbd4');rect(i,y+2,1,55,'#a2dfcf')
+let z=H-10-15*t-4*Math.sin(i*.084+1)
+rect(i,z,1,40,'#4bafa0');rect(i,z+1,1,40,'#76d594')
+let g=H-7-7*t+2*Math.sin(i*.055)
+rect(i,g-r()*2,1,22,'#368574');rect(i,g+1,1,22,'#c5ee72');rect(i,g+3+r()*2,1,18,'#87d65a')
+if(r()<.21)rect(i,g+5+r()*4,2,1,'#57b45c')
+if(r()<.08){rect(i,g-3,1,5,'#388657');let c=r()<.5?'#fff':'#ff91a4';rect(i-1,g-4,3,1,c);rect(i,g-5,1,3,c);rect(i,g-4,1,gold)}
+}}
+new ResizeObserver(landscape).observe(document.body)
+const input=$('#url'),msg=$('#msg'),video=$('video'),result=$('#result'),go=$('#go'),example=$('#example'),form=$('form')
+let source,index,seq=0
+$('#help').onclick=()=>$('dialog').showModal()
+$('#close').onclick=()=>$('dialog').close()
+function reset(){go.firstChild.data='解析链接';seq++;msg.textContent='';result.hidden=true;example.hidden=false;video.pause();go.disabled=false}
+input.oninput=reset
+$('#paste').onclick=async()=>{try{input.value=await navigator.clipboard.readText();reset()}catch{msg.textContent='请在输入框中手动粘贴链接。'}input.focus()}
+example.onclick=()=>{input.value='https://x.com/XDevelopers/status/1293593516040269825';form.requestSubmit()}
+async function post(path,data){
+if(location.port!=='8765')return (await import('./browser.js')).request(path,data)
+let res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+if(!res.ok)throw Error(await res.text());return res}
+form.onsubmit=async e=>{
+e.preventDefault();reset();let id=seq;source=input.value.trim();go.disabled=true;example.hidden=true;go.firstChild.data='解析中…'
+try{let data=await (await post('parse',{url:source})).json()
+if(id!==seq)return
+let list=$('#list');list.replaceChildren();list.hidden=data.length===1
+data.forEach(([name,url],i)=>{let b=document.createElement('button');b.textContent='视频 '+(i+1);list.append(b)
+b.onclick=()=>{index=i;video.src=url;$('#start').value=0;$('#length').value=10;msg.textContent='';for(let el of list.children)el.classList.toggle('on',el===b)}})
+list.firstChild.click();result.hidden=false;result.scrollIntoView({behavior:'smooth',block:'nearest'})
+}catch(e){if(id===seq){msg.textContent=e.message;example.hidden=false}}
+finally{if(id===seq){go.disabled=false;go.firstChild.data='解析链接'}}}
+video.onloadedmetadata=()=>{if($('#length').value!=='10')return;$('#length').value=Math.max(.1,Math.min(video.duration<=20?20:10,Math.ceil(video.duration*10)/10))}
+for(let fmt of ['gif','mp4']){
+let btn=$('#'+fmt)
+btn.onclick=async()=>{
+let start=+$('#start').value,length=+$('#length').value
+if(fmt==='gif'&&(start<0||start>=video.duration||length<.1||length>20)){msg.textContent='请检查 GIF 起点和时长。';return}
+let old=btn.textContent;btn.disabled=true;btn.textContent=fmt==='gif'?'转换中…':'下载中…';msg.textContent=''
+try{let res=await post(fmt,{url:source,index,start,length}),a=document.createElement('a')
+a.href=URL.createObjectURL(await res.blob());a.download=res.headers.get('Content-Disposition').split('"')[1];document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+catch(e){msg.textContent=e.message}finally{btn.disabled=false;btn.textContent=old}
+}}
+</script></html>
