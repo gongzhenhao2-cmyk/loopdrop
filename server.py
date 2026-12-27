@@ -1,4 +1,3 @@
-import ipaddress
 import os, sys, json, re, time, tempfile, subprocess, threading, shutil, functools, webbrowser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -99,13 +98,5 @@ if __name__=='__main__':
             if b'LoopDrop' not in f.read(1000):raise
         webbrowser.open(HOME)
         sys.exit()
-    try:
-        addr=subprocess.check_output(['/usr/sbin/ipconfig','getifaddr','en0'],text=True).strip()
-        if any(ipaddress.ip_address(addr) in ipaddress.ip_network(net) for net in ['192.168.0.0/16','172.16.0.0/12','10.0.0.0/8']):
-            lan=ThreadingHTTPServer((addr,PORT),Handler)
-            threading.Thread(target=lan.serve_forever,daemon=True).start()
-            print(f'手机连接同一 Wi-Fi 后打开 http://{addr}:{PORT}/',flush=True)
-    except (OSError,subprocess.CalledProcessError,ValueError):
-        print('局域网不可用，仅本机访问。')
     if '--open' in sys.argv:webbrowser.open(HOME)
     server.serve_forever()

@@ -12,4 +12,4 @@
 
 ## Mac 版
 
-双击「启动网站.command」，需要 Python 3，首次运行会安装 imageio-ffmpeg。在 8765 端口使用 Python 后端转换。若 en0 有内网地址，同一局域网的其他设备也能使用该服务，请仅在可信网络中启动，关闭终端即可停止。
+双击「启动网站.command」，需要 Python 3，首次运行会安装 imageio-ffmpeg。在 8765 端口使用 Python 后端转换。服务仅允许本机访问，关闭终端即可停止。
